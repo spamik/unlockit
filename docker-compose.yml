@@ -1,0 +1,41 @@
+# Example deployment for "Odemkni to".
+# The image is built by GitLab CI and pushed to the project Container Registry.
+#
+# First time on the server, log in to the registry (the registry is private):
+#   docker login registry.gitlab.spamik.cz
+#   # username = your GitLab user (or a deploy token user)
+#   # password = a personal/deploy token with the read_registry scope
+#
+# Then:
+#   docker compose pull && docker compose up -d
+#   # -> http://SERVER:8080
+#
+# Update to a new build later:
+#   docker compose pull && docker compose up -d
+
+services:
+  unlock-it:
+    image: registry.gitlab.spamik.cz/spm/unlock-it:latest
+    # Pin to a specific commit for reproducible deploys, e.g.:
+    # image: registry.gitlab.spamik.cz/spm/unlock-it:251bba9c
+    container_name: unlock-it
+    restart: unless-stopped
+    ports:
+      - "8080:80"   # host:container — change 8080 to whatever you expose
+    # The image already defines a HEALTHCHECK (wget http://localhost/).
+
+  # --- Optional: behind a Traefik reverse proxy with automatic HTTPS ----------
+  # Remove the `ports:` mapping above when using Traefik, and uncomment below.
+  #
+  #   labels:
+  #     - "traefik.enable=true"
+  #     - "traefik.http.routers.unlockit.rule=Host(`odemkni.example.cz`)"
+  #     - "traefik.http.routers.unlockit.entrypoints=websecure"
+  #     - "traefik.http.routers.unlockit.tls.certresolver=le"
+  #     - "traefik.http.services.unlockit.loadbalancer.server.port=80"
+  #   networks:
+  #     - web
+  #
+  # networks:
+  #   web:
+  #     external: true
