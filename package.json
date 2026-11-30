@@ -1,0 +1,29 @@
+{
+  "name": "odemkni-to",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Klientský nástroj, který demonstruje, že datum narození a rodné číslo jsou k ničemu jako heslo k PDF.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@neslinesli93/qpdf-wasm": "^0.3.1",
+    "aes-js": "^3.1.2",
+    "js-md5": "^0.11.0",
+    "js-sha256": "^1.1.0",
+    "js-sha512": "^0.10.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/aes-js": "^3.1.4",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}

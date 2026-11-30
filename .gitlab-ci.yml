@@ -1,0 +1,50 @@
+# CI/CD pro „Odemkni to" — sestaví statickou aplikaci a zabalí ji do
+# Docker image, který se publikuje do GitLab Container Registry.
+stages:
+  - build
+  - docker
+
+variables:
+  NODE_VERSION: "22"
+
+# 1) Sestavení statické aplikace (Vite -> dist/)
+build:
+  stage: build
+  image: node:${NODE_VERSION}-alpine
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - npm ci --cache .npm --prefer-offline
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
+
+# 2) Sestavení a push Docker image pomocí Kaniko (bez privilegovaného Dockeru).
+docker:
+  stage: docker
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  needs:
+    - build
+  before_script:
+    # Přihlášení do GitLab Container Registry (proměnné dodává GitLab CI).
+    - mkdir -p /kaniko/.docker
+    - |
+      echo "{\"auths\":{\"${CI_REGISTRY}\":{\"username\":\"${CI_REGISTRY_USER}\",\"password\":\"${CI_REGISTRY_PASSWORD}\"}}}" \
+        > /kaniko/.docker/config.json
+  script:
+    - |
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}" \
+        --dockerfile "${CI_PROJECT_DIR}/Dockerfile" \
+        --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}" \
+        $( [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ] && echo "--destination ${CI_REGISTRY_IMAGE}:latest" )
+  rules:
+    - if: $CI_COMMIT_BRANCH
