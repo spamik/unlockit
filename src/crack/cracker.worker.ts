@@ -6,7 +6,13 @@ import { buildDateList, tier1For, tier2Candidates, tier3Candidates } from "./can
 import { WorkerStartMsg, WorkerOutMsg } from "./types";
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
-const REPORT_EVERY = 20000;
+// Progress is reported on a time basis so the UI keeps moving regardless of how
+// expensive a single guess is (R6/AES-256 guesses are far slower than RC4).
+const REPORT_INTERVAL_MS = 150;
+// How often to check the clock (cheap mask check every iteration, clock read
+// only every CLOCK_CHECK guesses) — small enough that even slow R6 guessing
+// updates several times per second.
+const CLOCK_CHECK = 128;
 
 function post(msg: WorkerOutMsg) {
   ctx.postMessage(msg);
@@ -19,6 +25,8 @@ ctx.onmessage = (ev: MessageEvent<WorkerStartMsg>) => {
   const verifier = new PasswordVerifier(msg.params);
   const dates = buildDateList(msg.minAgeYears, msg.maxAgeYears, msg.today);
   let since = 0;
+  let counter = 0;
+  let lastPost = performance.now();
 
   for (let di = msg.workerId; di < dates.length; di += msg.workerCount) {
     const d = dates[di];
@@ -30,9 +38,14 @@ ctx.onmessage = (ev: MessageEvent<WorkerStartMsg>) => {
         post({ type: "found", password: cand });
         return;
       }
-      if (++since >= REPORT_EVERY) {
-        post({ type: "progress", tried: since });
-        since = 0;
+      since++;
+      if ((++counter & (CLOCK_CHECK - 1)) === 0) {
+        const now = performance.now();
+        if (now - lastPost >= REPORT_INTERVAL_MS) {
+          post({ type: "progress", tried: since });
+          since = 0;
+          lastPost = now;
+        }
       }
     }
   }

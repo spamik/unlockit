@@ -2,12 +2,14 @@ import { Progress } from "../crack/types";
 
 interface Props {
   progress: Progress | null;
+  cipherLabel: string | null;
   onCancel: () => void;
 }
 
 const fmt = (n: number) => Math.round(n).toLocaleString("cs-CZ");
 
-export default function ProgressPanel({ progress, onCancel }: Props) {
+export default function ProgressPanel({ progress, cipherLabel, onCancel }: Props) {
+  const slow = cipherLabel === "AES-256";
   const pct =
     progress && progress.total > 0
       ? Math.min(100, (progress.tried / progress.total) * 100)
@@ -28,7 +30,16 @@ export default function ProgressPanel({ progress, onCancel }: Props) {
 
       <div className="progress__tier">
         Fáze {progress?.tier ?? 1}: {progress?.tierLabel ?? "Datum narození"}
+        {cipherLabel && <span className="progress__cipher">šifrování: {cipherLabel}</span>}
       </div>
+
+      {slow && (
+        <p className="progress__warn">
+          ⚠️ Dokument používá <strong>AES-256</strong>. To je záměrně pomalé na
+          prolomení (~100 hesel/s na jádro), takže úplné prohledání rodných čísel
+          může trvat velmi dlouho. Fáze 1 (datum narození) proběhne v řádu minut.
+        </p>
+      )}
 
       <div className="progress__bar">
         <div className="progress__fill" style={{ width: `${pct}%` }} />

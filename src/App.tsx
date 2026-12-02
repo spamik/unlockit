@@ -19,6 +19,7 @@ export default function App() {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [decrypting, setDecrypting] = useState(false);
+  const [cipherLabel, setCipherLabel] = useState<string | null>(null);
 
   const bytesRef = useRef<Uint8Array | null>(null);
   const paramsRef = useRef<EncryptParams | null>(null);
@@ -48,7 +49,11 @@ export default function App() {
       found = await cracker.run(
         params,
         { minAgeYears: MIN_AGE_YEARS, maxAgeYears: MAX_AGE_YEARS, deepSuffix },
-        { onProgress: (p) => setProgress(p) },
+        {
+          onProgress: (p) => setProgress(p),
+          onTierStart: (tier, label, total) =>
+            setProgress({ tried: 0, total, tier, tierLabel: label, ratePerSec: 0, elapsedMs: 0 }),
+        },
       );
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : String(e));
@@ -103,6 +108,18 @@ export default function App() {
         return;
       }
       paramsRef.current = res.params;
+      const { r, cfMethod } = res.params;
+      setCipherLabel(
+        r >= 5
+          ? "AES-256"
+          : r === 4
+            ? cfMethod === "AESV3"
+              ? "AES-256"
+              : cfMethod === "AESV2"
+                ? "AES-128"
+                : "RC4-128"
+            : "RC4",
+      );
       void startCrack(false);
     },
     [startCrack],
@@ -124,6 +141,7 @@ export default function App() {
     setFoundPassword(null);
     setErrorMsg(null);
     setProgress(null);
+    setCipherLabel(null);
     setStatus("idle");
   }, []);
 
@@ -151,7 +169,9 @@ export default function App() {
             </div>
           )}
 
-          {status === "cracking" && <ProgressPanel progress={progress} onCancel={onCancel} />}
+          {status === "cracking" && (
+            <ProgressPanel progress={progress} cipherLabel={cipherLabel} onCancel={onCancel} />
+          )}
 
           {(status === "found" ||
             status === "not-found" ||
