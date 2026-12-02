@@ -1,7 +1,11 @@
 // Orchestrates the tiered, parallel search across Web Workers (main thread).
 import {
   EncryptParams,
+  Gender,
   Progress,
+  SearchFilter,
+  SearchScope,
+  SlashMode,
   WorkerOutMsg,
   WorkerStartMsg,
 } from "./types";
@@ -17,6 +21,9 @@ export interface CrackOptions {
   minAgeYears: number;
   maxAgeYears: number;
   deepSuffix: boolean;
+  scope: SearchScope;
+  gender: Gender;
+  slash: SlashMode;
   maxWorkers?: number;
 }
 
@@ -57,11 +64,15 @@ export class Cracker {
     if (verifier.test("")) return "";
 
     const dates = buildDateList(opts.minAgeYears, opts.maxAgeYears, today);
-    const tiers: { id: number; total: number }[] = [
-      { id: 1, total: countTier1(dates) },
-      { id: 2, total: countTier2(dates) },
-    ];
-    if (opts.deepSuffix) tiers.push({ id: 3, total: countTier3(dates) });
+    const filter: SearchFilter = { gender: opts.gender, slash: opts.slash };
+    const tiers: { id: number; total: number }[] = [];
+    if (opts.scope === "date" || opts.scope === "both") {
+      tiers.push({ id: 1, total: countTier1(dates, opts.gender) });
+    }
+    if (opts.scope === "rodne" || opts.scope === "both") {
+      tiers.push({ id: 2, total: countTier2(dates, filter) });
+      if (opts.deepSuffix) tiers.push({ id: 3, total: countTier3(dates, filter) });
+    }
 
     const workerCount = Math.max(
       1,
@@ -144,6 +155,8 @@ export class Cracker {
           maxAgeYears: opts.maxAgeYears,
           today,
           deepSuffix: opts.deepSuffix,
+          gender: opts.gender,
+          slash: opts.slash,
         };
         worker.postMessage(startMsg);
       }

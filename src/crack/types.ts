@@ -17,6 +17,24 @@ export interface EncryptParams {
   cfMethod: "V2" | "AESV2" | "AESV3" | "Identity";
 }
 
+// User-selectable search filters (all default to the broadest "try everything").
+export type Gender = "male" | "female" | "both";
+export type SlashMode = "with" | "without" | "both"; // rodné číslo "/" variants
+export type SearchScope = "date" | "rodne" | "both"; // date-only / rodné číslo / both
+
+export interface SearchFilter {
+  gender: Gender;
+  slash: SlashMode;
+}
+
+export interface SearchSettings {
+  scope: SearchScope;
+  gender: Gender;
+  slash: SlashMode;
+  minAge: number;
+  maxAge: number;
+}
+
 export type CrackStatus =
   | "idle"
   | "parsing"
@@ -50,6 +68,8 @@ export interface WorkerStartMsg {
   maxAgeYears: number;
   today: number; // epoch ms, so all workers agree on "now"
   deepSuffix: boolean;
+  gender: Gender; // which rodné-číslo month forms to try
+  slash: SlashMode; // whether to try the "/" variants
 }
 
 export interface WorkerProgressMsg {

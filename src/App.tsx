@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import Header from "./components/Header";
 import UploadDropzone from "./components/UploadDropzone";
+import SearchOptions from "./components/SearchOptions";
 import ProgressPanel from "./components/ProgressPanel";
 import ResultPanel from "./components/ResultPanel";
 import Articles from "./components/Articles";
@@ -8,8 +9,8 @@ import Sidebar from "./components/Sidebar";
 import { parseEncryption } from "./crack/pdfEncryption";
 import { Cracker } from "./crack/crackController";
 import { decryptPdf } from "./crack/decrypt";
-import { CrackStatus, EncryptParams, Progress } from "./crack/types";
-import { MIN_AGE_YEARS, MAX_AGE_YEARS } from "./config";
+import { CrackStatus, EncryptParams, Progress, SearchSettings } from "./crack/types";
+import { DEFAULT_SETTINGS } from "./config";
 
 export default function App() {
   const [status, setStatus] = useState<CrackStatus>("idle");
@@ -20,11 +21,16 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [decrypting, setDecrypting] = useState(false);
   const [cipherLabel, setCipherLabel] = useState<string | null>(null);
+  const [settings, setSettings] = useState<SearchSettings>(DEFAULT_SETTINGS);
 
   const bytesRef = useRef<Uint8Array | null>(null);
   const paramsRef = useRef<EncryptParams | null>(null);
   const crackerRef = useRef<Cracker | null>(null);
   const urlRef = useRef<string | null>(null);
+  // Mirror settings in a ref so the (stable) onFile/startCrack callbacks always
+  // read the latest options without being re-created on every change.
+  const settingsRef = useRef<SearchSettings>(settings);
+  settingsRef.current = settings;
 
   const resetDownload = () => {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -37,6 +43,11 @@ export default function App() {
     const bytes = bytesRef.current;
     if (!params || !bytes) return;
 
+    const s = settingsRef.current;
+    // Deep search explores rodné-číslo suffixes, so make sure that scope is in
+    // play even if the user had restricted it to date-only.
+    const scope = deepSuffix && s.scope === "date" ? "both" : s.scope;
+
     setStatus("cracking");
     setProgress(null);
     resetDownload();
@@ -48,7 +59,14 @@ export default function App() {
     try {
       found = await cracker.run(
         params,
-        { minAgeYears: MIN_AGE_YEARS, maxAgeYears: MAX_AGE_YEARS, deepSuffix },
+        {
+          minAgeYears: s.minAge,
+          maxAgeYears: s.maxAge,
+          deepSuffix,
+          scope,
+          gender: s.gender,
+          slash: s.slash,
+        },
         {
           onProgress: (p) => setProgress(p),
           onTierStart: (tier, label, total) =>
@@ -162,6 +180,13 @@ export default function App() {
               </p>
             )}
           </section>
+
+          <SearchOptions
+            settings={settings}
+            cipherLabel={cipherLabel}
+            disabled={busy}
+            onChange={setSettings}
+          />
 
           {status === "parsing" && (
             <div className="card progress">

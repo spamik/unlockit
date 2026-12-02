@@ -24,6 +24,7 @@ ctx.onmessage = (ev: MessageEvent<WorkerStartMsg>) => {
 
   const verifier = new PasswordVerifier(msg.params);
   const dates = buildDateList(msg.minAgeYears, msg.maxAgeYears, msg.today);
+  const filter = { gender: msg.gender, slash: msg.slash };
   let since = 0;
   let counter = 0;
   let lastPost = performance.now();
@@ -31,7 +32,11 @@ ctx.onmessage = (ev: MessageEvent<WorkerStartMsg>) => {
   for (let di = msg.workerId; di < dates.length; di += msg.workerCount) {
     const d = dates[di];
     const seq =
-      msg.tierId === 1 ? tier1For(d) : msg.tierId === 2 ? tier2Candidates(d) : tier3Candidates(d);
+      msg.tierId === 1
+        ? tier1For(d, msg.gender)
+        : msg.tierId === 2
+          ? tier2Candidates(d, filter)
+          : tier3Candidates(d, filter);
 
     for (const cand of seq) {
       if (verifier.test(cand)) {
