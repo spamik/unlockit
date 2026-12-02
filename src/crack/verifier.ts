@@ -7,7 +7,8 @@
 //   R5       -> SHA-256(password + validation salt) against /U[0..32].
 //   R6       -> iterated hash (Algorithm 2.B) against /U[0..32].
 import { EncryptParams } from "./types";
-import { md5, sha256, sha384, sha512, rc4, aes128CbcEncryptNoPad } from "./crypto";
+import { md5, sha256, sha384, sha512, rc4 } from "./crypto";
+import { expandKey128, cbcEncryptInPlace } from "./fastAes";
 
 const PAD = new Uint8Array([
   0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08,
@@ -39,16 +40,27 @@ function eq(a: Uint8Array, b: Uint8Array, n: number): boolean {
   return true;
 }
 
-// Algorithm 2.B (R6 iterated hash).
+// Algorithm 2.B (R6 iterated hash). userData is empty for the user-password
+// check. Uses a reusable K1 buffer and the fast T-table AES to minimise work in
+// this very hot loop (AES-CBC dominates R6 cost).
 function hashR6(pw: Uint8Array, salt: Uint8Array, userData: Uint8Array): Uint8Array {
   let k = sha256(concat(pw, salt, userData));
+  // k grows to at most 64 bytes (SHA-512); size the scratch buffer for the max.
+  const k1 = new Uint8Array((pw.length + 64 + userData.length) * 64);
   let e: Uint8Array = new Uint8Array([0]);
   let round = 0;
   while (round < 64 || e[e.length - 1] > round - 32) {
-    const block = concat(pw, k, userData);
-    const k1 = new Uint8Array(block.length * 64);
-    for (let t = 0; t < 64; t++) k1.set(block, t * block.length);
-    e = aes128CbcEncryptNoPad(k.subarray(0, 16), k.subarray(16, 32), k1);
+    const blockLen = pw.length + k.length + userData.length;
+    for (let t = 0; t < 64; t++) {
+      const base = t * blockLen;
+      k1.set(pw, base);
+      k1.set(k, base + pw.length);
+      if (userData.length) k1.set(userData, base + pw.length + k.length);
+    }
+    const view = k1.subarray(0, blockLen * 64);
+    const rk = expandKey128(k.subarray(0, 16));
+    cbcEncryptInPlace(rk, k.subarray(16, 32), view);
+    e = view;
     let rem = 0;
     for (let t = 0; t < 16; t++) rem += e[t]; // 256 % 3 == 1 => byte sum mod 3 == number mod 3
     rem %= 3;
