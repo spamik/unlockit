@@ -8,14 +8,10 @@ export default function Sidebar() {
         <a className="sidebar__link" href={SOURCE_URL} target="_blank" rel="noreferrer">
           <span aria-hidden="true">&lt;/&gt;</span> Zdrojový kód
         </a>
-        {BEER_URL ? (
+        {BEER_URL && (
           <a className="sidebar__link" href={BEER_URL} target="_blank" rel="noreferrer">
             <span aria-hidden="true">🍺</span> Kup mi pivo
           </a>
-        ) : (
-          <span className="sidebar__link sidebar__link--muted" title="Odkaz doplním později">
-            <span aria-hidden="true">🍺</span> Kup mi pivo (brzy)
-          </span>
         )}
       </div>
 
