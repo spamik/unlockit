@@ -11,6 +11,8 @@ a prohlížeč heslo sám uhodne a nabídne odemčený dokument ke stažení.
 > Vše probíhá lokálně ve vašem prohlížeči. Dokument ani uhodnuté heslo se nikam
 > neodesílají, nic se neukládá na server.
 
+Vyzkoušet aplikaci naživo lze zde: https://odemkni.spamik.cz
+
 ## Jak to funguje
 
 1. **Analýza** – z PDF se přečtou parametry šifrování (standardní bezpečnostní
