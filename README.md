@@ -67,11 +67,6 @@ Image je statický web servírovaný přes nginx (viz `Dockerfile`, `nginx.conf`
 - **docker** – sestavení image přes Kaniko a push do GitLab Container Registry
   (`$CI_REGISTRY_IMAGE:<sha>` a na výchozí větvi i `:latest`).
 
-## Co doplnit později
-
-- `src/config.ts` – odkaz na zdrojový kód a na „kup mi pivo".
-- `src/components/Articles.tsx` – texty článků (teď lorem ipsum).
-
 ## Struktura
 
 ```
